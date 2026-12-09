@@ -60,7 +60,7 @@ describe('website smoke test', () => {
   it('names a record by its reference', async () => {
     const [items] = await loadEntities(['items'])
     const { app, router } = await mountSite(config, messages, `#/item/${items[0].id}`)
-    await vi.waitFor(() => expect(router.currentRoute.value.params.id).toMatch(new RegExp(`^([a-z0-9-]+-)?${items[0].id.slice(0, 8)}$`)), { timeout: 20000 })
+    await vi.waitFor(() => expect(router.currentRoute.value.params.id).toMatch(new RegExp(`^([a-z0-9-]+-)?${items[0].id.slice(-8)}$`)), { timeout: 20000 })
     app.unmount()
   }, 60000)
 
