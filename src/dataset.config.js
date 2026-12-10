@@ -127,16 +127,18 @@ export default {
   // rather than copying it (`links: { ...mwnfLinks, ownPage: '...' }`).
   links: mwnfLinks,
 
-  // The route map. Every route is named, sections are kebab-case, the page
-  // and every filter live in the query, and each route says which section it
+  // The route map (inventory-app ADR 009). Every route is named, sections are
+  // kebab-case, the page and every filter live in the query, the language is
+  // the address's first segment (`#/en/…`, the router writes it: a route
+  // never starts with two letters), and each route says which section it
   // belongs to (the shell reads `useSection()` for the banner and the menu).
   // Each route declares the entities its view reads, so the router loads them
   // before the view is created and no page renders against records that are
   // not there yet.
   //
   // The 'home' name is the slot `views.home` fills. The routes below are the
-  // search form, the results page, the record page and the About page on the
-  // composed views, each driven by a spec passed as route props: the search
+  // search form (`/search`), its results (`/search/results`), the record page
+  // and the About page on the composed views, each driven by a spec passed as route props: the search
   // spec says which fields the keyword rows search, the catalogue spec what
   // the list filters on and how a row looks, the sheet spec which fields a
   // record shows under which labels, and the about spec is one body entry.
@@ -153,7 +155,7 @@ export default {
       meta: meta('search', 'items'),
     },
     {
-      path: '/catalogue',
+      path: '/search/results',
       name: 'catalogue',
       component: CatalogueResultsView,
       props: { spec: catalogueResultsSpec },
@@ -164,7 +166,10 @@ export default {
       name: 'item',
       component: RecordView,
       props: (route) => ({ spec: itemSheetSpec, id: route.params.id }),
-      meta: meta('catalogue', 'items', 'countries', 'partners'),
+      // ADR 009: a record is named by reference, its name's slug and its
+      // short id (`/item/carved-door-1a2b3c4d`); the view receives the full
+      // UUID, and any older form of the reference is replaced by it.
+      meta: { ...meta('catalogue', 'items', 'countries', 'partners'), refs: { id: 'items' } },
     },
     {
       path: '/about',

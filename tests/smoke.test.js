@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { loadEntities, mergeMessages } from '@museumwnf/viewer-core'
 import {
-  checkOfferedLanguages, checkRoutes, checkSectionMeta, checkTextsRendered, mountSite,
+  checkOfferedLanguages, checkRoutes, checkSectionMeta, checkTextsRendered, findHandBuiltAddresses, mountSite,
 } from '@museumwnf/viewer-core/testing'
 import { catalogues as sharedTexts } from '@museumwnf/viewer-i18n/__SITE_CLASS__'
 import ownTexts from '../locales/en.json'
@@ -48,12 +48,29 @@ describe('website smoke test', () => {
   }, 60000)
 
   it('renders the composed results page from the catalogue spec', async () => {
-    const { app, host } = await mountSite(config, messages, '#/catalogue')
+    const { app, host } = await mountSite(config, messages, '#/search/results')
     await vi.waitFor(() => expect(host.querySelector('.mwnf-list__row')).not.toBeNull(), { timeout: 20000 })
     expect(host.querySelector('.mwnf-filter')).not.toBeNull()
     expect(host.querySelector('.mwnf-summary__count')).not.toBeNull()
     app.unmount()
   }, 60000)
+
+  // ADR 009: a record is named by its reference, its name's slug and its
+  // short id; the full UUID an older link carries is replaced by it.
+  it('names a record by its reference', async () => {
+    const [items] = await loadEntities(['items'])
+    const { app, router } = await mountSite(config, messages, `#/item/${items[0].id}`)
+    await vi.waitFor(() => expect(router.currentRoute.value.params.id).toMatch(new RegExp(`^([a-z0-9-]+-)?${items[0].id.slice(-8)}$`)), { timeout: 20000 })
+    app.unmount()
+  }, 60000)
+
+  // ADR 009: every address comes from one builder (siteAddress, a route
+  // through the router); none is written by hand in this website's source.
+  it('builds no address by hand', () => {
+    const sources = import.meta.glob('../src/**/*.{js,vue}', { query: '?raw', import: 'default', eager: true })
+    expect(Object.keys(sources).length).toBeGreaterThan(0)
+    expect(findHandBuiltAddresses(sources)).toEqual([])
+  })
 
   it('renders the composed record page from the sheet spec', async () => {
     const [items] = await loadEntities(['items'])
